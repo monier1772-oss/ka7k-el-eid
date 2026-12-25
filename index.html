@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>علبة العيد</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#2b1a22;color:#fff4d8;font:17px/1.7 Tajawal,Tahoma,sans-serif}
+main{max-width:28rem;margin:auto;padding:12px 16px 40px;text-align:center}
+h1{font:700 1.5rem/1.6 'Aref Ruqaa',serif;color:#ffc94a;margin:0}
+h2{font:700 2rem/1.5 'Aref Ruqaa',serif;margin:12px 0 4px}
+input,textarea,.b{width:100%;font:inherit;border-radius:28px;border:1px solid #8a6478;background:#43283a;color:#fff4d8;padding:12px 18px;margin-top:10px;text-align:center}
+textarea{border-radius:18px}
+.b{background:#ffc94a;color:#43283a;border:0;font-weight:700;cursor:pointer}
+.b.alt{background:none;color:#fff4d8;border:1px solid #8a6478}
+.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.pick button{background:#43283a;border:2px solid transparent;border-radius:14px;padding:6px;cursor:pointer}
+.pick button[aria-pressed=true]{border-color:#ffc94a;background:#5e3a50}
+.street{display:block;width:100%;margin:12px 0}
+.g{background:#43283a;border-radius:16px;padding:12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;margin-top:16px;color:#d9bccb}
+.new{animation:drop 1s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translateY(-120px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.new{animation:none}}
+:focus-visible{outline:3px solid #fff}
+.street{overflow:visible;transform:perspective(800px) rotateX(var(--rx,20deg)) rotateY(var(--ry,0deg));transition:transform .2s;filter:drop-shadow(0 22px 14px #0008)}
+.lid{pointer-events:none;transform-box:fill-box;transform-origin:top;animation:open 1.4s .4s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes open{to{transform:perspective(500px) rotateX(105deg);opacity:0;visibility:hidden}}
+.b{box-shadow:0 5px 0 #0006}
+.b:active{transform:translateY(4px);box-shadow:0 1px 0 #0006}
+.pick button[aria-pressed=true]{transform:translateY(-4px) scale(1.06)}
+@media(prefers-reduced-motion:reduce){.lid{display:none}.street{transform:none}}
+.over{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;z-index:9}
+.card{text-align:center;background:#43283a;border-radius:24px;padding:20px;width:100%;max-width:22rem;margin:auto;white-space:pre-wrap;overflow-wrap:anywhere;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+.big{animation:spin 1s ease-out}
+.over i{position:fixed;top:-12px;width:8px;height:14px;animation:fall 2.5s ease-in forwards;pointer-events:none}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@keyframes spin{from{transform:rotate(-360deg) scale(.2)}}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.card,.big{animation:none}.over i{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><radialGradient id="shine" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#4a1f00" stop-opacity=".35"/></radialGradient></svg>
+<main><h1>علبة العيد</h1><div id="app">ثواني...</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient('https://wlbsfjikadusxoqkoygw.supabase.co', 'sb_publishable_EidNg13sXkXTcYAV6dQudA_6t8QyAYI');
+const app = document.getElementById('app');
+const id = new URLSearchParams(location.search).get('f');
+const colors = ['#c0392b','#1f7a6d','#2f5fa8','#c98a1f'];
+const names = ['أحمر','أخضر','أزرق','دهبي'];
+const dough = '#e8b86d';
+
+// قطعة حلويات من 0 لـ 11: (كحكة، بسكوتة، بيتي فور، غريبة) × 3 أشكال
+function treat(n) {
+  return `<ellipse cx="4" cy="9" rx="27" ry="23" fill="#000" opacity=".25"/><g transform="translate(0 4)" style="filter:brightness(.65)">${flat(n)}</g>${flat(n)}<ellipse rx="23" ry="${n % 4 == 2 ? 16 : 23}" fill="url(#shine)"/>`;
+}
+function flat(n) {
+  const k = n % 4, v = Math.floor(n / 4) % 3, top = ['#fff6e5','#5b3020','#e8798f'][v];
+  const dots = [[-12,-8],[2,-15],[13,-5],[-4,1],[9,11],[-13,9],[0,16]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${top}"/>`).join('');
+  if (k == 0) return `<circle r="26" fill="${dough}"/><circle r="19" fill="none" stroke="#c8934a" stroke-width="3" stroke-dasharray="4 5"/>${dots}`;
+  if (k == 1) return [0,45,90,135,180,225,270,315].map(a => `<circle cx="17" r="10" transform="rotate(${a})" fill="#dca45a"/>`).join('') + `<circle r="19" fill="#dca45a"/><circle r="9" fill="${['#b8283c','#5b3020','#e8932f'][v]}"/>`;
+  if (k == 2) return `<rect x="-24" y="-17" width="48" height="34" rx="15" fill="#f0c67c"/><path d="M4-17H9a15 15 0 0 1 15 15V2A15 15 0 0 1 9 17H4Z" fill="${['#5b3020','#e8798f','#7a9a3c'][v]}"/><path d="M-16-6h14M-16 5h14" stroke="#c8934a" stroke-width="3" stroke-linecap="round"/>`;
+  return `<circle r="24" fill="#f7e3bd"/><circle r="17" fill="#f2d7a4"/><ellipse rx="7" ry="10" transform="rotate(${v*55})" fill="${['#7a9a3c','#8a5a32','#f4eee0'][v]}"/>`;
+}
+
+// style من 0 لـ 11: اللون = style % 4، التقسيمة = style / 4
+function box(el, style, shapes, onPick, fresh) {
+  const c = colors[style % 4], div = Math.floor(style / 4) % 3;
+  const cols = [3, 4, 3][div], per = cols * 3, size = 300 / cols;
+  const boxes = Math.max(1, Math.ceil(shapes.length / per));
+  el.innerHTML = '';
+  for (let b = 0; b < boxes; b++) {
+    const H = size * 3 + 28;
+    let s = `<rect x="2" y="18" width="324" height="${H-4}" rx="20" fill="${c}" style="filter:brightness(.55)"/><rect x="2" y="2" width="324" height="${H-4}" rx="20" fill="${c}" stroke="#fff4d8" stroke-width="2"/><rect x="12" y="12" width="304" height="${H-24}" rx="12" fill="#f6e7cc"/>`;
+    for (let i = 0; i < per; i++) {
+      const k = b * per + i, x = 14 + (i % cols) * size + size / 2, y = 14 + Math.floor(i / cols) * size + size / 2, h = size / 2 - 3;
+      s += div == 2 ? `<circle cx="${x}" cy="${y}" r="${h}" fill="#fffaf0" stroke="${c}" stroke-width="3" stroke-dasharray="3 3"/>`
+        : `<rect x="${x-h}" y="${y-h}" width="${h*2}" height="${h*2}" rx="8" fill="#ead3a8" stroke="${c}" stroke-width="2"/>`;
+      if (k < shapes.length) s += `<g data-k="${k}" transform="translate(${x} ${y}) scale(${h/34})"><g class="${k === fresh ? 'new' : ''}">${treat(shapes[k])}</g></g>`;
+    }
+    if (b === 0 && fresh === undefined) s += `<g class="lid"><rect x="2" y="2" width="324" height="${H-4}" rx="20" fill="${c}" stroke="#fff4d8" stroke-width="3"/><path d="M164 2V${H-2}M2 ${H/2}H326" stroke="#ffd778" stroke-width="16"/><text x="164" y="${H/2-28}" text-anchor="middle" font-size="30" font-family="Aref Ruqaa,serif" fill="#fff4d8" stroke="${c}" stroke-width="6" paint-order="stroke">عيد سعيد</text></g>`;
+    el.insertAdjacentHTML('beforeend', `<svg class="street" viewBox="0 0 328 ${H}">${s}</svg>`);
+  }
+  if (onPick) el.querySelectorAll('[data-k]').forEach(g => { g.style.cursor = 'pointer'; g.onclick = () => onPick(+g.dataset.k); });
+}
+
+// العلبة تميل مع الماوس أو الصباع
+addEventListener('pointermove', e => {
+  const r = document.documentElement.style;
+  r.setProperty('--ry', (e.clientX / innerWidth - .5) * 24 + 'deg');
+  r.setProperty('--rx', 30 - (e.clientY / innerHeight) * 20 + 'deg');
+});
+
+// فتح قطعة: من غير message تبقى لسه مقفولة
+function reveal(shape, sender, message) {
+  const o = document.createElement('div');
+  o.className = 'over';
+  o.innerHTML = `<div class="card"><svg class="big" width="150" height="150" viewBox="-32 -32 64 64">${treat(shape)}</svg><h2></h2><p></p><button class="b">اقفل</button></div>`;
+  o.querySelector('h2').textContent = 'من ' + (sender || 'صاحبك');
+  o.querySelector('p').textContent = message || 'الرسالة مقفولة لحد يوم العيد 🔒';
+  if (message) for (let i = 0; i < 40; i++) {
+    const c = document.createElement('i');
+    c.style.cssText = `left:${Math.random()*100}%;background:${colors[i%4]};animation-delay:${Math.random()}s`;
+    o.append(c);
+  }
+  o.querySelector('button').onclick = () => o.remove();
+  document.body.append(o);
+}
+
+function add(tag, text, props = {}) {
+  const el = Object.assign(document.createElement(tag), props);
+  if (text) el.textContent = text;
+  app.append(el);
+  return el;
+}
+async function rpc(fn, args) {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) { alert('حصلت مشكلة: ' + error.message); throw error; }
+  return data;
+}
+function button(label, action) {
+  const b = add('button', label, { className: 'b' });
+  b.onclick = async () => { b.disabled = true; try { await action(); } finally { b.disabled = false; } };
+}
+function picker(items, selected, onChange) {
+  const box = add('div', '', { className: 'pick' });
+  items.forEach((html, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = html;
+    b.setAttribute('aria-label', 'اختيار ' + (i + 1));
+    b.setAttribute('aria-pressed', i === selected);
+    b.onclick = () => { [...box.children].forEach(c => c.setAttribute('aria-pressed', c === b)); onChange(i); };
+    box.append(b);
+  });
+}
+function boxPickers(style, onChange) {
+  add('p', 'لون العلبة');
+  picker(colors.map((c, i) => `<svg width="44" height="44"><rect x="4" y="4" width="36" height="36" rx="9" fill="${c}"/></svg><div style="color:#fff4d8">${names[i]}</div>`), style % 4, n => onChange(style = Math.floor(style / 4) * 4 + n));
+  add('p', 'التقسيمة من جوه');
+  picker(['٩ مربعات', '١٢ مربع', '٩ دواير'].map(t => `<div style="color:#fff4d8;padding:4px 8px">${t}</div>`), Math.floor(style / 4), n => onChange(style = n * 4 + style % 4));
+}
+const screen = (title, text) => { app.textContent = ''; scrollTo(0, 0); if (title) add('h2', title); if (text) add('p', text); };
+const alt = (label, action) => { button(label, action); app.lastChild.classList.add('alt'); };
+const savedCode = () => { try { return localStorage.getItem('code') || ''; } catch { return ''; } };
+
+function home() {
+  screen('صحابك يملوا علبتك', 'كل رسالة كحكة أو بسكوتة، وتفتحها يوم العيد.');
+  box(add('div'), 0, [0, 1, 2, 3, 4, 9, 6]);
+  if (savedCode()) button('ادخل علبتي', () => owner(savedCode()));
+  button('اعمل علبة جديدة', askName);
+  alt('عندي كود', () => {
+    screen('ادخل بالكود');
+    const code = add('input', '', { placeholder: 'كود الدخول' });
+    button('ادخل', () => owner(code.value.trim()));
+    alt('رجوع', home);
+  });
+}
+function askName() {
+  screen('اسمك إيه؟', 'هيظهر لصحابك على العلبة.');
+  const name = add('input', '', { placeholder: 'اسمك', maxLength: 30 });
+  button('التالي', () => name.value.trim() ? askStyle(name.value.trim()) : name.focus());
+  alt('رجوع', home);
+}
+function askStyle(name) {
+  screen('اختار علبتك');
+  const view = add('div'), sample = [0, 1, 2, 3, 4];
+  let style = 0;
+  box(view, style, sample);
+  boxPickers(style, n => box(view, style = n, sample));
+  button('اعمل علبتي', async () => {
+    const [f] = await rpc('create_fanous', { p_name: name });
+    await rpc('set_style', { p_code: f.code, p_style: style });
+    try { localStorage.setItem('code', f.code); } catch {}
+    await owner(f.code);
+  });
+}
+
+async function owner(code) {
+  const [f] = await rpc('my_fanous', { p_code: code });
+  if (!f) return alert('الكود غلط');
+  try { localStorage.setItem('code', code); } catch {}
+  const [d] = await rpc('get_decor', { p_id: f.id });
+  const gifts = await rpc('open_fanous', { p_code: code });
+  const link = location.origin + location.pathname + '?f=' + f.id;
+  screen('علبة ' + f.name, d.shapes.length ? 'عندك ' + d.shapes.length + ' قطعة. دوس على أي واحدة تعرف مين باعتها.' : 'العلبة لسه فاضية، ابعت الدعوة لصحابك.');
+  const names = await rpc('gift_names', { p_code: code });
+  const view = add('div');
+  const show = k => reveal(d.shapes[k], names[k]?.sender, gifts[k]?.message);
+  box(view, d.style, d.shapes, show);
+  button('ابعت الدعوة على واتساب', () => { location.href = 'https://wa.me/?text=' + encodeURIComponent('حط كحكتك في علبة العيد بتاعتي 🍪 ' + link); });
+  alt('انسخ لينك الدعوة', async () => { await navigator.clipboard.writeText(link); alert('اللينك اتنسخ'); });
+  alt('جرّب شكل فتح العيد', () => reveal(0, 'صاحبك', 'كل سنة وانت طيب! دي رسالة تجريبية.'));
+  const more = add('details');
+  more.innerHTML = '<summary>كود الدخول (ليك انت بس)</summary><div class="g"></div>';
+  more.lastChild.textContent = code;
+  boxPickers(d.style, async n => { await rpc('set_style', { p_code: code, p_style: n }); box(view, d.style = n, d.shapes, show); });
+}
+
+async function visitor() {
+  const [f] = await rpc('get_fanous', { p_id: id });
+  if (!f) return screen('العلبة دي مش موجودة');
+  const [d] = await rpc('get_decor', { p_id: id });
+  const start = fresh => {
+    screen('علبة ' + f.name, fresh === undefined ? 'اختار حتة حلوة واكتب معاها رسالة.' : 'اتحطت في العلبة 🍪');
+    box(add('div'), d.style, d.shapes, null, fresh);
+    button(fresh === undefined ? 'حط قطعتك' : 'حط كمان واحدة', choose);
+    alt('اعمل علبتك انت كمان', () => { location.href = location.pathname; });
+  };
+  const choose = () => {
+    screen('اختار قطعتك');
+    let shape = 0;
+    picker([...Array(12).keys()].map(n => `<svg width="68" height="68" viewBox="-30 -30 60 60">${treat(n)}</svg>`), 0, n => shape = n);
+    button('التالي', () => write(shape));
+  };
+  const write = shape => {
+    screen('اكتب رسالتك', f.name + ' هيقراها يوم العيد.');
+    const sender = add('input', '', { placeholder: 'اسمك', maxLength: 30 });
+    const msg = add('textarea', '', { placeholder: 'كل سنة وانت طيب...', maxLength: 300, rows: 4 });
+    button('حطها في العلبة', async () => {
+      if (!sender.value.trim() || !msg.value.trim()) return alert('اكتب اسمك ورسالتك');
+      await rpc('add_lantern', { p_id: id, p_sender: sender.value, p_message: msg.value, p_shape: shape });
+      d.shapes.push(shape);
+      start(d.shapes.length - 1);
+      app.querySelector('.new').scrollIntoView({ block: 'center' });
+    });
+    alt('رجوع', choose);
+  };
+  start();
+}
+
+id ? visitor() : home();
+</script>
+</body>
+</html>
