@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فانوس العيدية</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#151a45,#4a2c5e) fixed;min-height:100vh;color:#fff4d8;font:16px/1.7 Tajawal,Tahoma,sans-serif}
+main{max-width:30rem;margin:auto;padding:16px;text-align:center}
+h1{font:700 2.4rem/1.4 'Aref Ruqaa',serif;color:#ffc94a;margin:0}
+h2{margin:8px 0}
+input,textarea,.b{width:100%;font:inherit;border-radius:12px;border:1px solid #8d7fc0;background:#221f4e;color:#fff4d8;padding:10px;margin-top:8px}
+.b{background:#ffc94a;color:#221f4e;border:0;font-weight:700;cursor:pointer}
+.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.pick button{background:#221f4e;border:2px solid transparent;border-radius:10px;padding:4px;cursor:pointer}
+.pick button[aria-pressed=true]{border-color:#ffc94a}
+.street{display:block;width:100%;margin:8px 0}
+.g{border-top:1px solid #8d7fc0;padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+a{color:#ffc94a;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #fff}
+</style>
+</head>
+<body>
+<main><h1>فانوس العيدية</h1><div id="app">ثواني...</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient('https://wlbsfjikadusxoqkoygw.supabase.co', 'sb_publishable_EidNg13sXkXTcYAV6dQudA_6t8QyAYI');
+const app = document.getElementById('app');
+const id = new URLSearchParams(location.search).get('f');
+const colors = ['#ffc94a','#ff5d73','#3fd0b6','#a98bff'];
+const styles = ['أعلام','لمبات','هلال ونجوم'];
+
+// رسم الفانوس: رقم من 0 لـ 11 (3 أشكال × 4 ألوان)
+function lantern(n) {
+  const c = colors[n % 4];
+  const body = [
+    'M-9 14L-14 28L-8 44H8L14 28L9 14Z',
+    'M0 13C-20 15-18 43 0 45C18 43 20 15 0 13Z',
+    'M-10 14H10L7 28L12 44H-12L-7 28Z'
+  ][Math.floor(n / 4) % 3];
+  return `<path d="M0 0V8" stroke="#eee"/><path d="M-10 15Q0 0 10 15Z" fill="${c}"/><path d="${body}" fill="${c}" opacity=".8" stroke="#fff4d8"/><ellipse cy="29" rx="4" ry="8" fill="#fffbe0"/><path d="M-8 45H8L0 53Z" fill="${c}"/>`;
+}
+function decor(style, x, y, i) {
+  const c = colors[i % 4];
+  if (style == 1) return `<circle cx="${x}" cy="${y+5}" r="4" fill="${c}"/><circle cx="${x}" cy="${y+5}" r="8" fill="${c}" opacity=".25"/>`;
+  if (style == 2) return i % 2 ? `<text x="${x}" y="${y+14}" font-size="15" fill="#ffc94a" text-anchor="middle">★</text>`
+    : `<path d="M${x} ${y+2}a7 7 0 1 0 6 11a6 6 0 0 1-6-11Z" fill="#fff4d8"/>`;
+  return `<path d="M${x-7} ${y}h14l-7 14Z" fill="${c}"/>`;
+}
+function street(el, style, shapes, onPick) {
+  const rows = Math.max(2, Math.ceil(shapes.length / 4)), H = rows * 90 + 70;
+  let s = '';
+  for (const x of [0, 310]) {
+    s += `<rect x="${x}" y="10" width="50" height="${H}" fill="${x ? '#b9785a' : '#c99a62'}"/>`;
+    for (let y = 24; y < H - 20; y += 40) for (const dx of [8, 28])
+      s += `<rect x="${x+dx}" y="${y}" width="14" height="22" rx="7" fill="${(y + dx) % 3 ? '#ffe08a' : '#3a2c4d'}"/>`;
+  }
+  for (let r = 0; r < rows; r++) {
+    const y = 30 + r * 90, at = t => [50 + 260 * t, y + 60 * t * (1 - t)];
+    s += `<path d="M50 ${y}Q180 ${y+30} 310 ${y}" fill="none" stroke="#ddd"/>`;
+    [.04,.26,.5,.74,.96].forEach((t, i) => s += decor(style, ...at(t), i + r));
+    [.15,.38,.62,.85].forEach((t, i) => {
+      const k = r * 4 + i;
+      if (k >= shapes.length) return;
+      const [x, ly] = at(t);
+      s += `<g data-k="${k}" transform="translate(${x} ${ly})">${lantern(shapes[k])}</g>`;
+    });
+  }
+  el.innerHTML = `<svg class="street" viewBox="0 0 360 ${H}">${s}</svg>`;
+  if (onPick) el.querySelectorAll('[data-k]').forEach(g => { g.style.cursor = 'pointer'; g.onclick = () => onPick(+g.dataset.k); });
+}
+
+function add(tag, text, props = {}) {
+  const el = Object.assign(document.createElement(tag), props);
+  if (text) el.textContent = text;
+  app.append(el);
+  return el;
+}
+async function rpc(fn, args) {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) { alert('حصلت مشكلة: ' + error.message); throw error; }
+  return data;
+}
+function button(label, action) {
+  const b = add('button', label, { className: 'b' });
+  b.onclick = async () => { b.disabled = true; try { await action(); } finally { b.disabled = false; } };
+}
+function picker(items, selected, onChange) {
+  const box = add('div', '', { className: 'pick' });
+  items.forEach((html, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = html;
+    b.setAttribute('aria-label', 'اختيار ' + (i + 1));
+    b.setAttribute('aria-pressed', i === selected);
+    b.onclick = () => { [...box.children].forEach(c => c.setAttribute('aria-pressed', c === b)); onChange(i); };
+    box.append(b);
+  });
+}
+const stylePreviews = styles.map((name, s) => `<svg width="80" height="28" viewBox="0 0 80 28">${[14,40,66].map((x, i) => decor(s, x, 4, i)).join('')}</svg><div style="color:#fff4d8">${name}</div>`);
+
+function home() {
+  app.textContent = '';
+  add('p', 'علّق حبل زينتك، وصحابك يعلقوا عليه فوانيسهم، والرسايل تتفتح يوم العيد.');
+  const preview = add('div'), sample = [0, 5, 10, 3];
+  let style = 0;
+  street(preview, style, sample);
+  add('p', 'اختار شكل الزينة');
+  picker(stylePreviews, style, s => street(preview, style = s, sample));
+  const name = add('input', '', { placeholder: 'اسمك', maxLength: 30 });
+  button('اعمل شارعي', async () => {
+    if (!name.value.trim()) return name.focus();
+    const [f] = await rpc('create_fanous', { p_name: name.value });
+    await rpc('set_style', { p_code: f.code, p_style: style });
+    try { localStorage.setItem('code', f.code); } catch {}
+    await owner(f.code);
+  });
+  let saved = '';
+  try { saved = localStorage.getItem('code') || ''; } catch {}
+  add('p', 'عندك شارع قبل كده؟');
+  const code = add('input', '', { placeholder: 'الكود السري', value: saved });
+  button('ادخل بالكود', () => owner(code.value.trim()));
+}
+
+async function owner(code) {
+  const [f] = await rpc('my_fanous', { p_code: code });
+  if (!f) return alert('الكود غلط');
+  const [d] = await rpc('get_decor', { p_id: f.id });
+  const gifts = await rpc('open_fanous', { p_code: code });
+  const link = location.origin + location.pathname + '?f=' + f.id;
+  app.textContent = '';
+  add('h2', 'شارع ' + f.name);
+  const view = add('div'), msg = add('div', '', { className: 'g' });
+  const show = k => msg.textContent = gifts[k] ? gifts[k].sender + ': ' + gifts[k].message : 'لسه بدري، الرسالة هتتفتح يوم العيد 🌙';
+  street(view, d.style, d.shapes, show);
+  add('p', 'الكود السري (احفظه ومتبعتوش لحد): ' + code);
+  add('a', link, { href: link });
+  button('انسخ اللينك', () => navigator.clipboard.writeText(link));
+  add('p', 'غيّر الزينة');
+  picker(stylePreviews, d.style, async s => { await rpc('set_style', { p_code: code, p_style: s }); street(view, s, d.shapes, show); });
+  gifts.forEach(g => add('div', g.sender + ': ' + g.message, { className: 'g' }));
+}
+
+async function visitor() {
+  const [f] = await rpc('get_fanous', { p_id: id });
+  app.textContent = '';
+  if (!f) return add('p', 'الشارع ده مش موجود');
+  const [d] = await rpc('get_decor', { p_id: id });
+  add('h2', 'علّق فانوسك في شارع ' + f.name);
+  const view = add('div');
+  street(view, d.style, d.shapes);
+  add('p', 'اختار فانوسك');
+  let shape = 0;
+  picker([...Array(12).keys()].map(n => `<svg width="32" height="54" viewBox="-16 0 32 54">${lantern(n)}</svg>`), 0, n => shape = n);
+  const sender = add('input', '', { placeholder: 'اسمك', maxLength: 30 });
+  const msg = add('textarea', '', { placeholder: 'رسالتك', maxLength: 300, rows: 4 });
+  button('علّق الفانوس', async () => {
+    if (!sender.value.trim() || !msg.value.trim()) return alert('اكتب اسمك ورسالتك');
+    await rpc('add_lantern', { p_id: id, p_sender: sender.value, p_message: msg.value, p_shape: shape });
+    d.shapes.push(shape);
+    street(view, d.style, d.shapes);
+    msg.value = '';
+    view.scrollIntoView({ behavior: 'smooth' });
+  });
+  add('p');
+  add('a', 'اعمل شارعك انت كمان', { href: location.pathname });
+}
+
+id ? visitor() : home();
+</script>
+</body>
+</html>
